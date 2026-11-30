@@ -51,9 +51,10 @@ function PodrobnostiRecepta({ id }: { id?: string }) {
   }, [id, poskus]);
 
   const poskusiZnova = () => {
+    if (nalaganje) return;
     setNapaka('');
     setNalaganje(true);
-    setPoskus(poskus + 1);
+    setPoskus((prejsnji) => prejsnji + 1);
   };
 
   const sestavine = [];

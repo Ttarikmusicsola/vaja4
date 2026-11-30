@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import ImageViewer from '@/components/image-viewer';
 
@@ -14,6 +14,7 @@ type Recept = {
 export default function Index() {
   const [recepti, setRecepti] = useState<Recept[]>([]);
   const [nalaganje, setNalaganje] = useState(true);
+  const [osvezevanje, setOsvezevanje] = useState(false);
   const [napaka, setNapaka] = useState('');
   const [poskus, setPoskus] = useState(0);
   const [iskanje, setIskanje] = useState('');
@@ -35,7 +36,10 @@ export default function Index() {
       } catch {
         if (aktivno) setNapaka('Receptov ni mogoče naložiti. Preveri internetno povezavo in poskusi znova.');
       } finally {
-        if (aktivno) setNalaganje(false);
+        if (aktivno) {
+          setNalaganje(false);
+          setOsvezevanje(false);
+        }
       }
     };
 
@@ -44,7 +48,7 @@ export default function Index() {
   }, [poskus, potrjenoIskanje]);
 
   const poisciRecepte = () => {
-    if (nalaganje) return;
+    if (nalaganje || osvezevanje) return;
     Keyboard.dismiss();
     setNapaka('');
     setRecepti([]);
@@ -53,8 +57,19 @@ export default function Index() {
     setPoskus((prejsnji) => prejsnji + 1);
   };
 
+  const osveziRecepte = () => {
+    if (nalaganje || osvezevanje) return;
+    setNapaka('');
+    setOsvezevanje(true);
+    setPoskus((prejsnji) => prejsnji + 1);
+  };
+
   const poskusiZnova = () => {
-    if (nalaganje) return;
+    if (nalaganje || osvezevanje) return;
+    if (recepti.length > 0) {
+      osveziRecepte();
+      return;
+    }
     setNapaka('');
     setNalaganje(true);
     setPoskus((prejsnji) => prejsnji + 1);
@@ -65,6 +80,15 @@ export default function Index() {
       style={styles.container}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
+      alwaysBounceVertical
+      refreshControl={
+        <RefreshControl
+          refreshing={osvezevanje}
+          onRefresh={osveziRecepte}
+          colors={['#ffd33d']}
+          tintColor="#ffd33d"
+        />
+      }
       data={recepti}
       keyExtractor={(recept) => recept.idMeal}
       ListHeaderComponent={
@@ -84,37 +108,41 @@ export default function Index() {
               returnKeyType="search"
               autoCapitalize="none"
               autoCorrect={false}
-              editable={!nalaganje}
+              editable={!nalaganje && !osvezevanje}
               onSubmitEditing={poisciRecepte}
             />
             <Pressable
-              style={({ pressed }) => [styles.button, (pressed || nalaganje) && { opacity: 0.5 }]}
-              disabled={nalaganje}
+              style={({ pressed }) => [styles.button, (pressed || nalaganje || osvezevanje) && { opacity: 0.5 }]}
+              disabled={nalaganje || osvezevanje}
               onPress={poisciRecepte}
             >
               <Text style={styles.buttonText}>Išči</Text>
             </Pressable>
           </View>
+          {napaka !== '' && (
+            <View style={styles.errorContainer}>
+              <Text style={styles.error}>{napaka}</Text>
+              <Pressable
+                style={({ pressed }) => [styles.button, pressed && { opacity: 0.5 }]}
+                onPress={poskusiZnova}
+              >
+                <Text style={styles.buttonText}>Poskusi znova</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
       }
       ListEmptyComponent={
         nalaganje ? (
           <ActivityIndicator size="large" color="#ffd33d" style={styles.loading} />
-        ) : napaka !== '' ? (
-          <View style={styles.errorContainer}>
-            <Text style={styles.error}>{napaka}</Text>
-            <Pressable
-              style={({ pressed }) => [styles.button, pressed && { opacity: 0.5 }]}
-              onPress={poskusiZnova}
-            >
-              <Text style={styles.buttonText}>Poskusi znova</Text>
-            </Pressable>
-          </View>
-        ) : (
+        ) : napaka === '' && !osvezevanje ? (
           <Text style={styles.empty}>
             {potrjenoIskanje ? 'Ni najdenih receptov. Poskusi z drugim imenom.' : 'Trenutno ni prikazanih receptov.'}
           </Text>
-        )
+        ) : undefined
+      }
+      ListFooterComponent={
+        <Text style={styles.source}>Vir receptov in slik: TheMealDB</Text>
       }
       renderItem={({ item }) => (
         <Link href={{ pathname: '/podrobnosti', params: { id: item.idMeal } }} asChild>
@@ -137,6 +165,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#25292e',
   },
   content: {
+    flexGrow: 1,
     paddingHorizontal: 16,
     paddingBottom: 35,
   },
@@ -184,6 +213,14 @@ const styles = StyleSheet.create({
   },
   errorContainer: {
     alignItems: 'center',
+    marginBottom: 16,
+    width: '100%',
+  },
+  source: {
+    color: '#a0a0a0',
+    fontSize: 13,
+    textAlign: 'center',
+    paddingVertical: 16,
   },
   button: {
     backgroundColor: '#ffd33d',
