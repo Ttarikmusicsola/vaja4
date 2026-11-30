@@ -19,25 +19,16 @@ export default function TabLayout() {
             <Tabs.Screen
                 name="index"
                 options={{
-                    title: 'Home',
+                    title: 'Recepti',
                     tabBarIcon: ({ color, focused }) => (
                         <Ionicons name={focused ? 'home-sharp' : 'home-outline'} color={color as string} size={24} />
                     ),
                 }}
             />
             <Tabs.Screen
-                name="about"
-                options={{
-                    title: 'About',
-                    tabBarIcon: ({ color, focused }) => (
-                        <Ionicons name={focused ? 'information-circle' : 'information-circle-outline'} color={color as string} size={24}/>
-                    ),
-                }}
-            />
-            <Tabs.Screen
                 name="podrobnosti"
                 options={{
-                    title: 'Podrobnosti',
+                    title: 'Podrobnosti recepta',
                     tabBarIcon: ({ color, focused }) => (
                         <Ionicons name={focused ? 'search' : 'search-outline'} color={color as string} size={24}/>
                     ),
