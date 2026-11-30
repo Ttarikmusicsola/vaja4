@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import ImageViewer from '@/components/image-viewer';
 
@@ -16,13 +16,16 @@ export default function Index() {
   const [nalaganje, setNalaganje] = useState(true);
   const [napaka, setNapaka] = useState('');
   const [poskus, setPoskus] = useState(0);
+  const [iskanje, setIskanje] = useState('');
+  const [potrjenoIskanje, setPotrjenoIskanje] = useState('');
 
   useEffect(() => {
     let aktivno = true;
 
     const naloziRecepte = async () => {
       try {
-        const response = await fetch('https://www.themealdb.com/api/json/v1/1/search.php?f=a');
+        const parametri = potrjenoIskanje ? `s=${encodeURIComponent(potrjenoIskanje)}` : 'f=a';
+        const response = await fetch(`https://www.themealdb.com/api/json/v1/1/search.php?${parametri}`);
         if (!response.ok) {
           throw new Error('Napaka pri pridobivanju receptov.');
         }
@@ -38,18 +41,30 @@ export default function Index() {
 
     naloziRecepte();
     return () => { aktivno = false; };
-  }, [poskus]);
+  }, [poskus, potrjenoIskanje]);
+
+  const poisciRecepte = () => {
+    if (nalaganje) return;
+    Keyboard.dismiss();
+    setNapaka('');
+    setRecepti([]);
+    setNalaganje(true);
+    setPotrjenoIskanje(iskanje.trim());
+    setPoskus((prejsnji) => prejsnji + 1);
+  };
 
   const poskusiZnova = () => {
+    if (nalaganje) return;
     setNapaka('');
     setNalaganje(true);
-    setPoskus(poskus + 1);
+    setPoskus((prejsnji) => prejsnji + 1);
   };
 
   return (
     <FlatList
       style={styles.container}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
       data={recepti}
       keyExtractor={(recept) => recept.idMeal}
       ListHeaderComponent={
@@ -58,6 +73,28 @@ export default function Index() {
           <Text style={styles.description}>
             Poišči idejo za kosilo in preglej sestavine ter pripravo jedi.
           </Text>
+          <View style={styles.search}>
+            <TextInput
+              style={styles.input}
+              value={iskanje}
+              onChangeText={setIskanje}
+              placeholder="Ime recepta (npr. chicken)"
+              placeholderTextColor="#666666"
+              accessibilityLabel="Iskanje receptov po imenu"
+              returnKeyType="search"
+              autoCapitalize="none"
+              autoCorrect={false}
+              editable={!nalaganje}
+              onSubmitEditing={poisciRecepte}
+            />
+            <Pressable
+              style={({ pressed }) => [styles.button, (pressed || nalaganje) && { opacity: 0.5 }]}
+              disabled={nalaganje}
+              onPress={poisciRecepte}
+            >
+              <Text style={styles.buttonText}>Išči</Text>
+            </Pressable>
+          </View>
         </View>
       }
       ListEmptyComponent={
@@ -74,7 +111,9 @@ export default function Index() {
             </Pressable>
           </View>
         ) : (
-          <Text style={styles.empty}>Trenutno ni prikazanih receptov.</Text>
+          <Text style={styles.empty}>
+            {potrjenoIskanje ? 'Ni najdenih receptov. Poskusi z drugim imenom.' : 'Trenutno ni prikazanih receptov.'}
+          </Text>
         )
       }
       renderItem={({ item }) => (
@@ -114,6 +153,19 @@ const styles = StyleSheet.create({
     fontSize: 19,
     color: 'white',
     paddingVertical: 14,
+  },
+  search: {
+    width: '100%',
+    marginBottom: 16,
+  },
+  input: {
+    backgroundColor: 'white',
+    color: '#25292e',
+    borderRadius: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    fontSize: 16,
+    marginBottom: 14,
   },
   empty: {
     color: '#a0a0a0',
