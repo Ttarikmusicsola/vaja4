@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+
+import ImageViewer from '@/components/image-viewer';
 
 type Recept = {
   idMeal: string;
   strMeal: string;
+  strMealThumb: string;
+  strCategory: string;
 };
 
 export default function Index() {
@@ -32,25 +36,38 @@ export default function Index() {
   }, []);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Recepti</Text>
-
-      <Text style={styles.description}>
-        Poišči idejo za kosilo in preglej sestavine ter pripravo jedi.
-      </Text>
-
-      {nalaganje ? (
-        <ActivityIndicator size="large" color="#ffd33d" style={styles.loading} />
-      ) : napaka !== '' ? (
-        <Text style={styles.error}>{napaka}</Text>
-      ) : recepti.length === 0 ? (
-        <Text style={styles.empty}>Trenutno ni prikazanih receptov.</Text>
-      ) : (
-        recepti.map((recept) => (
-          <Text key={recept.idMeal} style={styles.recipeTitle}>{recept.strMeal}</Text>
-        ))
+    <FlatList
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      data={recepti}
+      keyExtractor={(recept) => recept.idMeal}
+      ListHeaderComponent={
+        <View style={styles.header}>
+          <Text style={styles.title}>Recepti</Text>
+          <Text style={styles.description}>
+            Poišči idejo za kosilo in preglej sestavine ter pripravo jedi.
+          </Text>
+        </View>
+      }
+      ListEmptyComponent={
+        nalaganje ? (
+          <ActivityIndicator size="large" color="#ffd33d" style={styles.loading} />
+        ) : napaka !== '' ? (
+          <Text style={styles.error}>{napaka}</Text>
+        ) : (
+          <Text style={styles.empty}>Trenutno ni prikazanih receptov.</Text>
+        )
+      }
+      renderItem={({ item }) => (
+        <View style={styles.card}>
+          <ImageViewer imgSource={{ uri: item.strMealThumb }} style={styles.cardImage} />
+          <View style={styles.cardContent}>
+            <Text style={styles.cardTitle}>{item.strMeal}</Text>
+            <Text style={styles.cardText}>{item.strCategory}</Text>
+          </View>
+        </View>
       )}
-    </ScrollView>
+    />
   );
 }
 
@@ -60,9 +77,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#25292e',
   },
   content: {
-    alignItems: 'center',
     paddingHorizontal: 16,
     paddingBottom: 35,
+  },
+  header: {
+    alignItems: 'center',
   },
   title: {
     fontSize: 30,
@@ -79,6 +98,7 @@ const styles = StyleSheet.create({
     color: '#a0a0a0',
     fontSize: 16,
     paddingVertical: 30,
+    textAlign: 'center',
   },
   loading: {
     marginVertical: 30,
@@ -89,11 +109,33 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: 30,
   },
-  recipeTitle: {
+  card: {
     width: '100%',
+    backgroundColor: '#343a40',
+    borderRadius: 9,
+    padding: 16,
+    marginBottom: 13,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+  },
+  cardImage: {
+    width: 85,
+    height: 85,
+    borderRadius: 7,
+  },
+  cardContent: {
+    flex: 1,
+  },
+  cardTitle: {
     color: '#ffd33d',
     fontSize: 22,
     fontWeight: '700',
-    marginBottom: 13,
+    marginBottom: 7,
+  },
+  cardText: {
+    color: 'white',
+    fontSize: 16,
+    marginBottom: 3,
   },
 });
