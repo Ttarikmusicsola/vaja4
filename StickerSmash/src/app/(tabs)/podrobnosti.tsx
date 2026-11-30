@@ -24,6 +24,7 @@ function PodrobnostiRecepta({ id }: { id?: string }) {
   const [recept, setRecept] = useState<Recept | null>(null);
   const [nalaganje, setNalaganje] = useState(!!id);
   const [napaka, setNapaka] = useState('');
+  const [poskus, setPoskus] = useState(0);
 
   useEffect(() => {
     if (!id) return;
@@ -39,7 +40,7 @@ function PodrobnostiRecepta({ id }: { id?: string }) {
         const data = await response.json();
         if (aktivno) setRecept(data.meals?.[0] ?? null);
       } catch {
-        if (aktivno) setNapaka('Recepta ni mogoče naložiti. Preveri internetno povezavo.');
+        if (aktivno) setNapaka('Recepta ni mogoče naložiti. Preveri internetno povezavo in poskusi znova.');
       } finally {
         if (aktivno) setNalaganje(false);
       }
@@ -47,7 +48,13 @@ function PodrobnostiRecepta({ id }: { id?: string }) {
 
     naloziRecept();
     return () => { aktivno = false; };
-  }, [id]);
+  }, [id, poskus]);
+
+  const poskusiZnova = () => {
+    setNapaka('');
+    setNalaganje(true);
+    setPoskus(poskus + 1);
+  };
 
   const sestavine = [];
   if (recept) {
@@ -74,7 +81,15 @@ function PodrobnostiRecepta({ id }: { id?: string }) {
       {nalaganje ? (
         <ActivityIndicator size="large" color="#ffd33d" style={styles.loading} />
       ) : napaka !== '' ? (
-        <Text style={styles.error}>{napaka}</Text>
+        <View style={styles.errorContainer}>
+          <Text style={styles.error}>{napaka}</Text>
+          <Pressable
+            style={({ pressed }) => [styles.button, pressed && { opacity: 0.5 }]}
+            onPress={poskusiZnova}
+          >
+            <Text style={styles.buttonText}>Poskusi znova</Text>
+          </Pressable>
+        </View>
       ) : recept ? (
         <>
           <Text style={styles.title}>{recept.strMeal}</Text>
@@ -97,7 +112,7 @@ function PodrobnostiRecepta({ id }: { id?: string }) {
         </>
       ) : (
         <Text style={styles.text}>
-          {id ? 'Recept ni bil najden.' : 'Izberi recept na domačem zaslonu.'}
+          {id ? 'Recept ni bil najden. Vrni se na seznam in izberi drug recept.' : 'Recept ni izbran. Vrni se na domači zaslon in izberi recept.'}
         </Text>
       )}
     </ScrollView>
@@ -148,6 +163,20 @@ const styles = StyleSheet.create({
     fontSize: 17,
     textAlign: 'center',
     paddingVertical: 30,
+  },
+  errorContainer: {
+    alignItems: 'center',
+  },
+  button: {
+    backgroundColor: '#ffd33d',
+    padding: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  buttonText: {
+    color: '#25292e',
+    fontSize: 17,
+    fontWeight: '700',
   },
   section: {
     gap: 16,

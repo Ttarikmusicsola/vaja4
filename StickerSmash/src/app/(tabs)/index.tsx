@@ -15,8 +15,11 @@ export default function Index() {
   const [recepti, setRecepti] = useState<Recept[]>([]);
   const [nalaganje, setNalaganje] = useState(true);
   const [napaka, setNapaka] = useState('');
+  const [poskus, setPoskus] = useState(0);
 
   useEffect(() => {
+    let aktivno = true;
+
     const naloziRecepte = async () => {
       try {
         const response = await fetch('https://www.themealdb.com/api/json/v1/1/search.php?f=a');
@@ -25,16 +28,23 @@ export default function Index() {
         }
 
         const data = await response.json();
-        setRecepti(data.meals ?? []);
+        if (aktivno) setRecepti(data.meals ?? []);
       } catch {
-        setNapaka('Receptov ni mogoče naložiti. Preveri internetno povezavo.');
+        if (aktivno) setNapaka('Receptov ni mogoče naložiti. Preveri internetno povezavo in poskusi znova.');
       } finally {
-        setNalaganje(false);
+        if (aktivno) setNalaganje(false);
       }
     };
 
     naloziRecepte();
-  }, []);
+    return () => { aktivno = false; };
+  }, [poskus]);
+
+  const poskusiZnova = () => {
+    setNapaka('');
+    setNalaganje(true);
+    setPoskus(poskus + 1);
+  };
 
   return (
     <FlatList
@@ -54,7 +64,15 @@ export default function Index() {
         nalaganje ? (
           <ActivityIndicator size="large" color="#ffd33d" style={styles.loading} />
         ) : napaka !== '' ? (
-          <Text style={styles.error}>{napaka}</Text>
+          <View style={styles.errorContainer}>
+            <Text style={styles.error}>{napaka}</Text>
+            <Pressable
+              style={({ pressed }) => [styles.button, pressed && { opacity: 0.5 }]}
+              onPress={poskusiZnova}
+            >
+              <Text style={styles.buttonText}>Poskusi znova</Text>
+            </Pressable>
+          </View>
         ) : (
           <Text style={styles.empty}>Trenutno ni prikazanih receptov.</Text>
         )
@@ -111,6 +129,20 @@ const styles = StyleSheet.create({
     fontSize: 17,
     textAlign: 'center',
     paddingVertical: 30,
+  },
+  errorContainer: {
+    alignItems: 'center',
+  },
+  button: {
+    backgroundColor: '#ffd33d',
+    padding: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  buttonText: {
+    color: '#25292e',
+    fontSize: 17,
+    fontWeight: '700',
   },
   card: {
     width: '100%',
