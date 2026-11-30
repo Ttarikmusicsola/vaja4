@@ -1,12 +1,105 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import ImageViewer from '@/components/image-viewer';
+
+type Recept = {
+  idMeal: string;
+  strMeal: string;
+  strMealThumb: string;
+  strCategory: string;
+  strInstructions: string;
+  [key: string]: string | null;
+};
 
 export default function Podrobnosti() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+
+  return <PodrobnostiRecepta key={id} id={id} />;
+}
+
+function PodrobnostiRecepta({ id }: { id?: string }) {
+  const [recept, setRecept] = useState<Recept | null>(null);
+  const [nalaganje, setNalaganje] = useState(!!id);
+  const [napaka, setNapaka] = useState('');
+
+  useEffect(() => {
+    if (!id) return;
+    let aktivno = true;
+
+    const naloziRecept = async () => {
+      try {
+        const response = await fetch(`https://www.themealdb.com/api/json/v1/1/lookup.php?i=${encodeURIComponent(id)}`);
+        if (!response.ok) {
+          throw new Error('Napaka pri pridobivanju recepta.');
+        }
+
+        const data = await response.json();
+        if (aktivno) setRecept(data.meals?.[0] ?? null);
+      } catch {
+        if (aktivno) setNapaka('Recepta ni mogoče naložiti. Preveri internetno povezavo.');
+      } finally {
+        if (aktivno) setNalaganje(false);
+      }
+    };
+
+    naloziRecept();
+    return () => { aktivno = false; };
+  }, [id]);
+
+  const sestavine = [];
+  if (recept) {
+    for (let i = 1; i <= 20; i++) {
+      const ime = recept[`strIngredient${i}`]?.trim();
+      const kolicina = recept[`strMeasure${i}`]?.trim() ?? '';
+      if (ime) sestavine.push({ ime, kolicina });
+    }
+  }
+
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.section}>
-        <Text style={styles.heading}>Podrobnosti recepta</Text>
-        <Text style={styles.text}>Izberi recept na domačem zaslonu.</Text>
-      </View>
+      <Pressable
+        style={({ pressed }) => [styles.back, pressed && { opacity: 0.5 }]}
+        onPress={() => {
+          if (router.canGoBack()) router.back();
+          else router.replace('/');
+        }}
+      >
+        <Ionicons name="arrow-back" size={23} color="#25292e" />
+        <Text style={styles.backText}>Nazaj</Text>
+      </Pressable>
+
+      {nalaganje ? (
+        <ActivityIndicator size="large" color="#ffd33d" style={styles.loading} />
+      ) : napaka !== '' ? (
+        <Text style={styles.error}>{napaka}</Text>
+      ) : recept ? (
+        <>
+          <Text style={styles.title}>{recept.strMeal}</Text>
+          <ImageViewer imgSource={{ uri: recept.strMealThumb }} style={styles.mainImage} />
+          <Text style={styles.text}>{recept.strCategory}</Text>
+
+          <View style={styles.section}>
+            <Text style={styles.heading}>Sestavine</Text>
+            {sestavine.map((sestavina, i) => (
+              <Text key={i} style={styles.text}>
+                {sestavina.ime}{sestavina.kolicina ? ` – ${sestavina.kolicina}` : ''}
+              </Text>
+            ))}
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.heading}>Priprava</Text>
+            <Text style={styles.text}>{recept.strInstructions}</Text>
+          </View>
+        </>
+      ) : (
+        <Text style={styles.text}>
+          {id ? 'Recept ni bil najden.' : 'Izberi recept na domačem zaslonu.'}
+        </Text>
+      )}
     </ScrollView>
   );
 }
@@ -20,6 +113,41 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: 20,
     padding: 16,
+    paddingBottom: 40,
+  },
+  back: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#ffd33d',
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  backText: {
+    color: '#25292e',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  title: {
+    color: '#ffd33d',
+    fontSize: 28,
+    fontWeight: '700',
+  },
+  mainImage: {
+    width: '100%',
+    height: 220,
+    borderRadius: 7,
+  },
+  loading: {
+    marginVertical: 30,
+  },
+  error: {
+    color: '#ff5858',
+    fontSize: 17,
+    textAlign: 'center',
+    paddingVertical: 30,
   },
   section: {
     gap: 16,

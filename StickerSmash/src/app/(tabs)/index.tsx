@@ -1,5 +1,6 @@
+import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import ImageViewer from '@/components/image-viewer';
 
@@ -59,13 +60,15 @@ export default function Index() {
         )
       }
       renderItem={({ item }) => (
-        <View style={styles.card}>
-          <ImageViewer imgSource={{ uri: item.strMealThumb }} style={styles.cardImage} />
-          <View style={styles.cardContent}>
-            <Text style={styles.cardTitle}>{item.strMeal}</Text>
-            <Text style={styles.cardText}>{item.strCategory}</Text>
-          </View>
-        </View>
+        <Link href={{ pathname: '/podrobnosti', params: { id: item.idMeal } }} asChild>
+          <Pressable style={({ pressed }) => [styles.card, pressed && { opacity: 0.55 }]}>
+            <ImageViewer imgSource={{ uri: item.strMealThumb }} style={styles.cardImage} />
+            <View style={styles.cardContent}>
+              <Text style={styles.cardTitle}>{item.strMeal}</Text>
+              <Text style={styles.cardText}>{item.strCategory}</Text>
+            </View>
+          </Pressable>
+        </Link>
       )}
     />
   );
